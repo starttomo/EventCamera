@@ -7,3 +7,5 @@ torch==2.5.1+cu121
 tqdm==4.67.3
 ultralytics==8.4.28
 matplotlib==3.9.2
+h5py>=3.10.0
+PyYAML>=6.0

@@ -18,9 +18,13 @@ venv.bak/
 *.swo
 .DS_Store
 
-# 数据集、视频及大型二进制数据
-data/
-test_h5_2/
+# 数据集、视频及大型二进制数据（仅保留目录结构 .gitkeep）
+data/**
+!data/**/
+!data/**/.gitkeep
+test_h5_2/**
+!test_h5_2/**/
+!test_h5_2/.gitkeep
 val_h5_2/
 datasets/
 eight/
@@ -32,9 +36,13 @@ eight/
 *.npz
 *.npy
 
-# 模型权重与训练运行产物
-runs/
-models/
+# 模型权重与训练运行产物（仅保留目录结构 .gitkeep）
+models/**
+!models/**/
+!models/.gitkeep
+runs/**
+!runs/**/
+!runs/**/.gitkeep
 *.pt
 *.pth
 *.onnx
