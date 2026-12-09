@@ -1,0 +1,11 @@
+﻿Metric,Value
+Total Frames,591.0
+Traditional Camera Avg Detection,1.1421319796954315
+Event Camera Avg Detection,1.2538071065989849
+Detection Count Ratio,1.097777777777778
+Traditional Camera Avg Confidence,0.6456528047373764
+Event Camera Avg Confidence,0.35435452685689095
+Confidence Improvement (%),-45.11686091086881
+Traditional Camera Stability,0.5210936990884903
+Event Camera Stability,0.49389448033174277
+Advantage Score,0.8881016063049938

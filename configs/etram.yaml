@@ -1,0 +1,5 @@
+path: ../data/processed/etram
+train: images/train
+val: images/val
+nc: 8
+names: ['Pedestrian', 'Car', 'Bicycle', 'Bus', 'Motorbike', 'Truck', 'Tram', 'Wheelchair']
