@@ -21,8 +21,8 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from src.event_simulator import EventSimulator
-from scripts.test_v2e import check_v2e_installed, run_v2e
+from src.simulator import EventSimulator
+from scripts.run_v2e import check_v2e_installed, run_v2e
 
 
 def extract_video_clip(src_video: Path, dst_video: Path, max_frames: int):

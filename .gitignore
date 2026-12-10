@@ -25,6 +25,10 @@ data/**
 test_h5_2/**
 !test_h5_2/**/
 !test_h5_2/.gitkeep
+train_h5_2/**
+!train_h5_2/**/
+!train_h5_2/.gitkeep
+train_h5_*/
 val_h5_2/
 datasets/
 eight/

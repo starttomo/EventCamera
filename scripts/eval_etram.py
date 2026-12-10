@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from src.frames import events_to_3ch_frame
 from src.utils import ETRAM_8_TO_3_MAPPING, ETRAM_CLASS_NAMES, get_event_model_path
 
 CLASS_NAMES = ETRAM_CLASS_NAMES
@@ -36,35 +37,8 @@ CLASS_COLORS = {
 
 
 def events_to_3channel(pos, neg, window, height, width):
-    """
-    生成 3 通道 BGR 事件图像（与 preprocess_etram.py 训练时完全一致）：
-      ch0 (B): 正事件 (0 or 255)
-      ch1 (G): 负事件 (0 or 255)
-      ch2 (R): 高斯模糊归一化事件密度 (0..255)
-    """
-    img = np.zeros((height, width, 3), dtype=np.uint8)
-
-    if len(pos) > 0:
-        y = np.clip(pos["y"].astype(int), 0, height - 1)
-        x = np.clip(pos["x"].astype(int), 0, width - 1)
-        img[y, x, 0] = 255
-
-    if len(neg) > 0:
-        y = np.clip(neg["y"].astype(int), 0, height - 1)
-        x = np.clip(neg["x"].astype(int), 0, width - 1)
-        img[y, x, 1] = 255
-
-    if len(window) > 0:
-        count = np.zeros((height, width), dtype=np.float32)
-        y_coords = np.clip(window["y"].astype(int), 0, height - 1)
-        x_coords = np.clip(window["x"].astype(int), 0, width - 1)
-        np.add.at(count, (y_coords, x_coords), 1)
-
-        if count.max() > 0:
-            count = cv2.GaussianBlur(count, (5, 5), 0)
-            img[:, :, 2] = cv2.normalize(count, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
-
-    return img
+    """兼容封装：调用 src.frames.events_to_3ch_frame 生成标准 BGR 3 通道事件图像"""
+    return events_to_3ch_frame(window["x"], window["y"], window["p"], height, width)
 
 
 def find_closest_ann_timestamp(unique_ann_ts: np.ndarray, t_mid: float, max_delta_us: float):

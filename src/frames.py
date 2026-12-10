@@ -1,11 +1,11 @@
-# src/event_frame_generator.py
+# src/frames.py
 from pathlib import Path
 import cv2
 import numpy as np
 from tqdm import tqdm
 
 
-def counts_to_yolo_3channel_frame(
+def counts_to_3ch_frame(
     pos_count: np.ndarray,
     neg_count: np.ndarray,
     min_events_per_pixel: int = 1,
@@ -36,6 +36,59 @@ def counts_to_yolo_3channel_frame(
     return img
 
 
+def events_to_3ch_frame(
+    x: np.ndarray,
+    y: np.ndarray,
+    p: np.ndarray,
+    height: int,
+    width: int,
+    min_events_per_pixel: int = 1,
+    blur_ksize: int = 5,
+) -> np.ndarray:
+    """
+    从一维事件数组 (x, y, p) 生成标准 BGR 3 通道事件图像：
+      ch0 (B)=正事件, ch1 (G)=负事件, ch2 (R)=高斯模糊归一化密度
+    """
+    img = np.zeros((height, width, 3), dtype=np.uint8)
+    if len(x) == 0:
+        return img
+
+    x_i = np.clip(x.astype(np.int32), 0, width - 1)
+    y_i = np.clip(y.astype(np.int32), 0, height - 1)
+
+    pos_mask = p > 0
+    neg_mask = p < 0
+
+    if min_events_per_pixel <= 1:
+        if pos_mask.any():
+            img[y_i[pos_mask], x_i[pos_mask], 0] = 255
+        if neg_mask.any():
+            img[y_i[neg_mask], x_i[neg_mask], 1] = 255
+
+        count = np.zeros((height, width), dtype=np.float32)
+        np.add.at(count, (y_i, x_i), 1)
+        if count.max() > 0:
+            if blur_ksize and blur_ksize > 0:
+                ksize = blur_ksize if blur_ksize % 2 == 1 else blur_ksize + 1
+                count = cv2.GaussianBlur(count, (ksize, ksize), 0)
+            img[:, :, 2] = cv2.normalize(count, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
+        return img
+
+    pos_count = np.zeros((height, width), dtype=np.float32)
+    neg_count = np.zeros((height, width), dtype=np.float32)
+    if pos_mask.any():
+        np.add.at(pos_count, (y_i[pos_mask], x_i[pos_mask]), 1)
+    if neg_mask.any():
+        np.add.at(neg_count, (y_i[neg_mask], x_i[neg_mask]), 1)
+
+    return counts_to_3ch_frame(
+        pos_count=pos_count,
+        neg_count=neg_count,
+        min_events_per_pixel=min_events_per_pixel,
+        blur_ksize=blur_ksize,
+    )
+
+
 def events_to_multi_channel_frame(
     window_events,
     height=720,
@@ -44,30 +97,16 @@ def events_to_multi_channel_frame(
     blur_ksize=5,
     min_events_per_pixel=1,
 ):
-    """
-    多通道事件帧生成（与训练格式一致的 OpenCV BGR 布局）：
-      ch0 (B)=正事件, ch1 (G)=负事件, ch2 (R)=总事件密度
-    """
+    """兼容接口：将 (N, 4) [t, x, y, p] 事件阵列转为 3 通道 BGR 图像"""
     if len(window_events) == 0:
         return np.zeros((height, width, 3), dtype=np.uint8)
 
-    y_all = np.clip(window_events[:, 2].astype(int), 0, height - 1)
-    x_all = np.clip(window_events[:, 1].astype(int), 0, width - 1)
-
-    pos_mask = window_events[:, 3] > 0
-    neg_mask = window_events[:, 3] < 0
-
-    pos_count = np.zeros((height, width), dtype=np.float32)
-    neg_count = np.zeros((height, width), dtype=np.float32)
-
-    if pos_mask.any():
-        np.add.at(pos_count, (y_all[pos_mask], x_all[pos_mask]), 1)
-    if neg_mask.any():
-        np.add.at(neg_count, (y_all[neg_mask], x_all[neg_mask]), 1)
-
-    return counts_to_yolo_3channel_frame(
-        pos_count=pos_count,
-        neg_count=neg_count,
+    return events_to_3ch_frame(
+        x=window_events[:, 1],
+        y=window_events[:, 2],
+        p=window_events[:, 3],
+        height=height,
+        width=width,
         min_events_per_pixel=min_events_per_pixel,
         blur_ksize=blur_ksize if use_gaussian else 0,
     )
@@ -80,7 +119,7 @@ def generate_event_frames_from_npz(
     height=720,
     width=1280,
 ):
-    """统一生成函数（供训练后验证或离线批量生成使用）"""
+    """从 .npz 事件文件生成多通道事件帧"""
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -104,8 +143,7 @@ def generate_event_frames_from_npz(
         else:
             frame = events_to_multi_channel_frame(window, height, width)
 
-        save_path = output_dir / f"multi_{frame_idx:06d}.jpg"
-        cv2.imwrite(str(save_path), frame)
+        cv2.imwrite(str(output_dir / f"multi_{frame_idx:06d}.jpg"), frame)
 
     print(f"✅ 多通道帧生成完成 → {output_dir}")
 
@@ -122,10 +160,7 @@ def generate_yolo_frames_from_v2e_txt(
     blur_ksize: int = 5,
     apply_enhance: bool = False,
 ):
-    """
-    流式生成与训练格式一致的 3 通道 YOLO 帧（保持与视频逐帧对齐，不跳过空帧）。
-    当 fps > 0 时，窗口大小自动设为 1.0 / fps 以与原视频和 vis_*.jpg 严格同步。
-    """
+    """流式从 v2e events.txt 生成与训练格式一致的 3 通道 YOLO 帧（保持与视频逐帧对齐）"""
     events_txt = Path(events_txt)
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -167,11 +202,6 @@ def generate_yolo_frames_from_v2e_txt(
         return 0
 
     num_frames = int((max_t - min_t) / accumulation_time) + 1
-    print(
-        f"🎬 生成 YOLO 3通道帧: {num_frames} 帧 | 窗口 {accumulation_time * 1000:.1f}ms | "
-        f"最低事件数 {min_events_per_frame}"
-    )
-
     black_frame = np.zeros((height, width, 3), dtype=np.uint8)
     current_frame_idx = -1
     last_written_idx = -1
@@ -180,7 +210,6 @@ def generate_yolo_frames_from_v2e_txt(
 
     def _flush_frame(idx: int, ev_list):
         nonlocal last_written_idx, saved
-        # 补齐中间跳过的空帧，确保 yolo_XXXXXX.jpg 帧号连续不漂移
         for empty_idx in range(last_written_idx + 1, idx):
             cv2.imwrite(str(output_dir / f"yolo_{empty_idx:06d}.jpg"), black_frame)
             saved += 1
@@ -212,7 +241,6 @@ def generate_yolo_frames_from_v2e_txt(
             parts = line.split()
             if len(parts) != 4:
                 continue
-
             try:
                 t = float(parts[0])
                 x = int(parts[1])
@@ -234,8 +262,7 @@ def generate_yolo_frames_from_v2e_txt(
                 current_events = []
                 current_frame_idx = frame_idx
 
-            polarity = 1 if p > 0 else -1
-            current_events.append([t, x, y, polarity])
+            current_events.append([t, x, y, 1 if p > 0 else -1])
 
     if current_frame_idx >= 0:
         _flush_frame(current_frame_idx, current_events)

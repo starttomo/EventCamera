@@ -1,4 +1,4 @@
-# src/event_simulator.py
+# src/simulator.py
 from pathlib import Path
 import cv2
 import numpy as np
@@ -10,7 +10,6 @@ class EventSimulator:
     def __init__(self, threshold=0.035, noise_threshold=0.008, device=None, downscale=True, denoise=False):
         self.threshold = float(threshold)
         self.noise_threshold = float(noise_threshold)
-        # 有效对比度触发阈值（取 threshold 与 noise_threshold 的较大值，避免冗余判断）
         self.effective_threshold = max(self.threshold, self.noise_threshold)
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
         self.downscale = downscale
@@ -26,7 +25,6 @@ class EventSimulator:
         if not mask.any():
             return mask
         neighbor_sum = cv2.boxFilter(mask.astype(np.uint8), ddepth=-1, ksize=(3, 3), normalize=False)
-        # 自身为 1，若 3x3 内总数 >= 2 说明至少有一个相邻事件像素支撑
         return mask & (neighbor_sum >= 2)
 
     def simulate(self, video_path: str, output_npz: str = None, fps_boost: int = 1):
@@ -138,9 +136,7 @@ class EventSimulator:
     def generate_3channel(self, prev_gray, curr_frame, height=720, width=1280):
         """
         从前一帧灰度 + 当前帧生成 3 通道事件图像（与 eTraM 训练时 BGR 布局一致）：
-          prev_gray: float32 [0,1] 灰度图 (H,W)
-          curr_frame: BGR 原始帧
-          返回: (img, curr_gray), img 为 (H,W,3) uint8: ch0(B)=正事件, ch1(G)=负事件, ch2(R)=高斯密度
+          ch0(B)=正事件, ch1(G)=负事件, ch2(R)=高斯密度
         """
         gray = cv2.cvtColor(curr_frame, cv2.COLOR_BGR2GRAY).astype(np.float32) / 255.0
         diff = gray - prev_gray

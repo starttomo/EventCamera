@@ -1,4 +1,4 @@
-# src/event_camera_gui.py
+# src/gui.py
 import os
 import sys
 import time
@@ -31,7 +31,7 @@ from PyQt5.QtWidgets import (
 )
 from ultralytics import YOLO
 
-from src.event_simulator import EventSimulator
+from src.simulator import EventSimulator
 from src.metrics import ComparisonMetrics
 from src.utils import (
     COCO_TRAFFIC_CLASS_IDS,
@@ -326,7 +326,7 @@ class EventCameraGUI(QMainWindow):
             else:
                 self.log(
                     f"⚠️ 未找到 yolo_*.jpg，退回使用 vis_*.jpg 推理；建议运行: "
-                    f"python scripts/test_v2e.py --video \"{video_path}\" --skip_v2e"
+                    f"python scripts/run_v2e.py --video \"{video_path}\" --skip_v2e"
                 )
         else:
             self.compare_v2e_frames = None
@@ -560,7 +560,7 @@ class EventCameraGUI(QMainWindow):
 - 磁盘读取耗时: {avg_v2e_io_ms:.2f} ms/帧
 - 说明: 此处 v2e 为预先离线生成好的图像读取，
   如需端到端真实事件生成耗时对比，请运行:
-  python scripts/benchmark_simulators.py --video <视频路径>
+  python scripts/benchmark.py --video <视频路径>
 {'=' * 50}
 """
         self.log(summary)
@@ -933,7 +933,7 @@ class EventCameraGUI(QMainWindow):
 - 自研在线帧差生成: {avg_ours_ms:.2f} ms/帧 ({ours_fps:.1f} FPS)
 - v2e 预生成帧磁盘读取: {avg_v2e_io_ms:.2f} ms/帧
 说明: 本对比界面中 v2e 使用离线预生成帧，如需端到端事件生成耗时对比，
-      请运行独立基准脚本: python scripts/benchmark_simulators.py --video <视频>
+      请运行独立基准脚本: python scripts/benchmark.py --video <视频>
 {'=' * 50}
 """
 

@@ -208,7 +208,7 @@ class ComparisonMetrics:
 
 {'=' * 55}
  说明: eTraM 数据集无同步 RGB 视频流，仅统计事件模态检测表现；
-       如需真值 mAP / Precision / Recall，请运行 scripts/test_etram_fixed.py。
+       如需真值 mAP / Precision / Recall，请运行 scripts/eval_etram.py。
 {'=' * 55}
 """
 

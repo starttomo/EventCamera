@@ -1,4 +1,4 @@
-path: ../data/processed/etram_3class_multi_v2
+path: ../data/processed/etram_3class_v3
 train: images/train
 val: images/val
 

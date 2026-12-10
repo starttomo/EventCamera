@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from src.event_frame_generator import counts_to_yolo_3channel_frame
+from src.frames import counts_to_3ch_frame
 
 V2E_DIR = ROOT / "v2e"
 V2E_SCRIPT = V2E_DIR / "v2e.py"
@@ -302,7 +302,7 @@ def save_frame(
 
         # 1. 保存训练格式一致的黑底 3 通道 YOLO 推理帧 (ch0=Pos, ch1=Neg, ch2=Density)
         if save_yolo_frames:
-            yolo_img = counts_to_yolo_3channel_frame(
+            yolo_img = counts_to_3ch_frame(
                 pos_count=pos_raw,
                 neg_count=neg_raw,
                 min_events_per_pixel=min_events_per_pixel,
